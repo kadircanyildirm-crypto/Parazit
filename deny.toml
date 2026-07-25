@@ -1,0 +1,24 @@
+# cargo-deny configuration — supply-chain gating for a paid PII product.
+# Run locally with: cargo deny check advisories bans sources
+# CI runs the same (see .github/workflows/ci.yml), so a newly disclosed RUSTSEC
+# advisory or a yanked crate fails the build instead of shipping unnoticed.
+
+[advisories]
+version = 2
+# Vulnerabilities are denied by default in v2. Treat yanked crates as errors too.
+yanked = "deny"
+# Add RUSTSEC IDs here (with a comment justifying each) to consciously accept a
+# specific advisory that does not affect this codebase.
+ignore = []
+
+[bans]
+# The tree currently carries a couple of duplicate transitive versions (e.g.
+# getrandom via the TLS stack); warn rather than deny so this does not block, but
+# keep it visible so duplicates are reviewed rather than accumulating silently.
+multiple-versions = "warn"
+wildcards = "warn"
+
+[sources]
+# Only crates.io is trusted; an unknown registry or git source fails the build.
+unknown-registry = "deny"
+unknown-git = "deny"

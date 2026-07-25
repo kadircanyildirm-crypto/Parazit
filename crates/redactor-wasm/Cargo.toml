@@ -1,0 +1,23 @@
+[package]
+name = "redactor-wasm"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "WebAssembly wrapper for the Parazit AI Redactor engine."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+redactor-core = { path = "../redactor-core" }
+wasm-bindgen = "0.2"
+
+[dev-dependencies]
+serde_json = "1"
+
+# Force wasm-opt to optimise the final module for size (-Oz), independent of the
+# rustc `opt-level` used to compile the crates. Keeps the browser/edge download
+# tiny (~55 KB gzipped) even though the native release profile targets speed.
+[package.metadata.wasm-pack.profile.release]
+wasm-opt = ['-Oz']

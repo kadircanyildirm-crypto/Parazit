@@ -1,0 +1,28 @@
+[workspace]
+members = [
+    "crates/redactor-core",
+    "crates/redactor-wasm",
+    "crates/redactor-gateway",
+    "crates/redactor-cli",
+]
+resolver = "2"
+
+[workspace.package]
+edition = "2021"
+license = "Proprietary"
+authors = ["Parazit AI"]
+
+[profile.release]
+# Native binaries (gateway, CLI) are optimised for speed; the redactor-core
+# scanners are the throughput bottleneck. The WASM artifact is shrunk separately
+# by `wasm-opt -Oz` (see crates/redactor-wasm/Cargo.toml), so this speed build
+# does not enlarge the browser/edge download.
+#
+# Unwinding (the default) is kept ON PURPOSE: the gateway's `CatchPanicLayer`
+# relies on `catch_unwind` to turn a single panicking request into a 500 for that
+# one caller instead of aborting the whole multi-tenant process. `panic = "abort"`
+# would silently neuter that control (and wasm32 has no unwinding anyway, so the
+# browser/edge build is unaffected by this choice).
+opt-level = 3
+lto = true
+codegen-units = 1

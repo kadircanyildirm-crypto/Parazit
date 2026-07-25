@@ -1,0 +1,5 @@
+/target/
+/pkg/
+/examples/browser/pkg/
+*.log
+.claude/settings.local.json

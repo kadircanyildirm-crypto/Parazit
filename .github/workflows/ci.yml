@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: "-D warnings"
+
+jobs:
+  test:
+    name: fmt + clippy + test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.96.0
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Format check
+        run: cargo fmt --all --check
+      - name: Clippy (deny warnings)
+        run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+      - name: Tests
+        run: cargo test --workspace --all-features
+      # Fail-closed guard: the value-free contract must hold. The core test
+      # suite asserts audit records never contain raw values; keep it green.
+      - name: Supply-chain audit (cargo-deny)
+        run: |
+          cargo install cargo-deny --locked
+          cargo deny check advisories bans sources
+
+  wasm:
+    name: wasm build + node smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.96.0
+      - uses: Swatinem/rust-cache@v2
+      - name: Install wasm-pack
+        run: cargo install wasm-pack --locked
+      - name: Build WASM (nodejs target)
+        run: wasm-pack build crates/redactor-wasm --target nodejs --release --out-dir ../../pkg
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Node demo smoke test
+        run: node examples/node-demo.mjs
+      - name: Build WASM (web target)
+        run: wasm-pack build crates/redactor-wasm --target web --release --out-dir ../../examples/browser/pkg
+      - name: Web bundle headless smoke test (initSync)
+        run: node examples/web-smoke.mjs

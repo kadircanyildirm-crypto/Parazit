@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Parazit AI Redactor — Playground</title>
+    <style>
+      :root { color-scheme: light dark; }
+      * { box-sizing: border-box; }
+      body {
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        max-width: 880px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        line-height: 1.45;
+      }
+      h1 { font-size: 1.4rem; margin-bottom: 0.25rem; }
+      p.sub { margin-top: 0; color: #888; }
+      textarea {
+        width: 100%;
+        min-height: 9rem;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.95rem;
+        padding: 0.6rem;
+        border-radius: 8px;
+        border: 1px solid #8884;
+      }
+      .controls { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; margin: 0.75rem 0; align-items: center; }
+      .controls label { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.9rem; }
+      .out {
+        white-space: pre-wrap;
+        background: #8881;
+        border-radius: 8px;
+        padding: 0.75rem;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        min-height: 3rem;
+      }
+      .row { display: grid; grid-template-columns: 1fr; gap: 1rem; }
+      .pill { font-size: 0.78rem; color: #888; }
+      input[type="text"] { padding: 0.35rem 0.5rem; border-radius: 6px; border: 1px solid #8884; }
+      details summary { cursor: pointer; color: #888; font-size: 0.85rem; }
+    </style>
+  </head>
+  <body>
+    <h1>Parazit AI Redactor</h1>
+    <p class="sub">
+      Hassas veriler tarayicidan cikmadan, tamamen yerelde (WebAssembly) maskelenir.
+    </p>
+
+    <div class="row">
+      <div>
+        <textarea id="input">
+Musteri test@example.com, TCKN 10000000146, IBAN TR330006100519786457841326, kart 4242 4242 4242 4242, tel +90 532 123 45 67.</textarea>
+
+        <div class="controls">
+          <label><input type="checkbox" id="pseudo" /> Pseudonymization</label>
+          <label>Secret <input type="text" id="secret" value="demo-key" size="12" /></label>
+          <label><input type="checkbox" id="d-email" /> EMAIL kapali</label>
+          <label><input type="checkbox" id="d-phone" /> PHONE kapali</label>
+          <label><input type="checkbox" id="d-iban" /> IBAN kapali</label>
+        </div>
+        <div class="controls">
+          <label>Sozluk terimleri (virgulle)
+            <input type="text" id="terms" value="" size="24" placeholder="Proje Falcon, Acme" />
+          </label>
+        </div>
+      </div>
+
+      <div>
+        <strong>Maskelenmis metin</strong>
+        <div class="out" id="output"></div>
+        <details>
+          <summary>Value-free findings (JSON)</summary>
+          <div class="out" id="json"></div>
+        </details>
+        <p class="pill" id="status">WASM yukleniyor…</p>
+      </div>
+    </div>
+
+    <script type="module">
+      // Build the web target first:
+      //   wasm-pack build crates/redactor-wasm --target web --release --out-dir ../../examples/browser/pkg
+      import init, { NanoRedactor } from "./pkg/redactor_wasm.js";
+
+      const els = {
+        input: document.getElementById("input"),
+        output: document.getElementById("output"),
+        json: document.getElementById("json"),
+        status: document.getElementById("status"),
+        pseudo: document.getElementById("pseudo"),
+        secret: document.getElementById("secret"),
+        dEmail: document.getElementById("d-email"),
+        dPhone: document.getElementById("d-phone"),
+        dIban: document.getElementById("d-iban"),
+        terms: document.getElementById("terms"),
+      };
+
+      function buildRedactor() {
+        const secret = els.pseudo.checked ? els.secret.value : null;
+        const disabled = [];
+        if (els.dEmail.checked) disabled.push("EMAIL");
+        if (els.dPhone.checked) disabled.push("PHONE");
+        if (els.dIban.checked) disabled.push("IBAN");
+        const terms = els.terms.value
+          .split(",")
+          .map((t) => t.trim())
+          .filter(Boolean);
+        return NanoRedactor.withConfig(secret, disabled, terms);
+      }
+
+      function render() {
+        try {
+          const redactor = buildRedactor();
+          const text = els.input.value;
+          els.output.textContent = redactor.redact_text(text);
+          els.json.textContent = JSON.stringify(
+            JSON.parse(redactor.redact_json(text)),
+            null,
+            2,
+          );
+        } catch (err) {
+          els.status.textContent = "Hata: " + err;
+        }
+      }
+
+      init().then(() => {
+        els.status.textContent = "Hazir — her sey yerelde calisiyor.";
+        for (const el of Object.values(els)) {
+          el.addEventListener?.("input", render);
+          el.addEventListener?.("change", render);
+        }
+        render();
+      });
+    </script>
+  </body>
+</html>

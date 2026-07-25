@@ -1,0 +1,5 @@
+[toolchain]
+# Pin an exact version so security-relevant builds are reproducible (a floating
+# "stable" channel means two builds of the same commit can differ).
+channel = "1.96.0"
+components = ["rustfmt", "clippy"]
